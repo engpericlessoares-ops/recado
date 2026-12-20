@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Recado por som e luz</title>
+<meta name="claude:search" content="Ferramenta em português que cifra um texto curto com senha no próprio aparelho e esconde o resultado dentro de uma música. A pessoa escreve o recado, toca ou salva o áudio, e outro aparelho abre a gravação e lê o texto. Também envia frases prontas piscando a tela e lê o sinal em um vídeo gravado. Mostra o espectrograma do som, com visual de folheto de cordel rosa e preto. Também: esteganografia em áudio, modem acústico, mensagem secreta por som.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bevan&family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffb9cb,#2a0f1b);--ink:light-dark(#1b0a12,#ffd3de);--field:light-dark(#fff,#170710);--go:light-dark(#1b0a12,#ffb9cb);--goink:light-dark(#fff,#1b0a12);--mark:#ffe14a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Bevan,Georgia,serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,7vw,52px)}h2{font-size:28px}p{margin:8px 0;max-width:62ch}
+.w{max-width:1080px;margin:auto;padding:24px 16px}
+label{display:block;font-weight:700;margin:16px 0 4px}
+input,textarea,select{width:100%;font:16px/1.4 inherit;font-family:inherit;padding:11px 12px;border:2px solid var(--ink);border-radius:0;background:var(--field);color:var(--ink);min-height:48px}
+textarea{min-height:84px;resize:vertical;display:block}
+button{font:700 16px "Hanken Grotesk",system-ui,sans-serif;min-height:48px;padding:10px 18px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.go{background:var(--go);color:var(--goink)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #2457ff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+small{font-size:14px}.st{min-height:1.5em;font-weight:600}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.spec{position:relative;background:#14060d;color:#fff}.spec canvas{display:block;width:100%;height:clamp(230px,36vh,340px)}
+.spec span{position:absolute;left:max(16px,calc(50vw - 524px));font-size:14px;font-weight:700;background:#14060d;padding:2px 8px}
+#tagD{top:2%;background:var(--mark);color:#1b0a12}#tagM{bottom:8%}
+audio{width:100%;margin-top:14px;display:block}
+</style>
+<div class="w"><h1>Recado por som e luz</h1>
+<p>Perto, o texto cifrado vai em tons, com ou sem música. Longe e à noite, uma frase pronta vai em piscadas.</p></div>
+<div class="spec"><canvas id="cv" role="img" aria-label="Espectrograma: música nas frequências graves, recado cifrado entre 3,7 e 8,2 kHz"></canvas><span id="tagD">recado cifrado, 3,7 a 8,2 kHz</span><span id="tagM">música</span></div>
+<div class="w"><small id="cap">Exemplo com dados sorteados. Da esquerda para a direita é o tempo; para cima, o som mais agudo.</small>
+
+<label for="pw">Senha combinada</label>
+<input id="pw" name="password" type="password" autocomplete="off" autocapitalize="none" spellcheck="false">
+<div class="row" style="margin-top:8px"><button id="eye" type="button">Mostrar senha</button></div>
+<p><small>Combine pessoalmente. Quatro palavras sem relação entre si valem mais que uma palavra com números. A senha não é guardada.</small></p></div>
+
+<style>.alt{background:var(--field)}#out{font-size:22px;line-height:1.35;font-weight:600;background:var(--mark);color:#1b0a12;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere;margin:14px 0 0}</style>
+<div class="alt"><section class="w" id="enviar"><h2>Enviar por som</h2>
+<label for="msg">Recado</label><textarea id="msg">Cheguei bem. Jantar às oito.</textarea><small id="cnt"></small>
+<div class="two"><div><label for="sty">Música</label><select id="sty"><option value="baiao">Baião</option><option value="calma">Calma</option><option value="nada">Sem música</option><option value="minha">Uma minha…</option></select></div>
+<div><label for="lvl">Recado soa</label><select id="lvl"><option value="0.35">Discreto</option><option value="0.7" selected>Equilibrado</option><option value="1.6">Forte</option></select></div></div>
+<div id="mine" hidden><label for="mus">Arquivo de música</label><input id="mus" type="file" accept="audio/*"></div>
+<div class="row"><button class="go" id="mk" type="button">Criar som</button><button id="sv" type="button" hidden>Salvar áudio</button><button id="ck" type="button" hidden>Conferir aqui</button></div>
+<p class="st" id="s1" role="status"></p><audio id="au" controls hidden></audio></section></div>
+
+<section class="w" id="receber"><h2>Receber por som</h2>
+<p>Grave a música com o gravador do celular, a uns 30 cm do outro aparelho e com volume médio a alto, e abra a gravação aqui. Também serve o arquivo original, se ele foi enviado como documento.</p>
+<label for="rec">Gravação ou arquivo</label><input id="rec" type="file" accept="audio/*,video/mp4,.wav,.m4a,.mp3,.ogg,.opus">
+<div class="row"><button class="go" id="mic" type="button" hidden>Ouvir pelo microfone</button></div>
+<p class="st" id="s2" role="status"></p><p id="out" hidden></p></section>
+
+<style>.luz{background:#14060d;color:#fff;--ink:#fff;--field:#2a0f1b;--go:#ffe14a;--goink:#1b0a12}.luz .duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:8px 40px}
+.luz h3{font-size:20px;margin:20px 0 0}#tr{width:100%;height:90px;display:block;margin-top:12px}#tr path{fill:none;stroke:#ffe14a;stroke-width:2;vector-effect:non-scaling-stroke}#lo{font-size:26px;font-weight:700;background:#ffe14a;color:#1b0a12;padding:14px 16px;margin:12px 0 0;overflow-wrap:anywhere}
+summary{min-height:44px;padding:10px 0;font-weight:700;cursor:pointer}#fl{position:fixed;inset:0;z-index:9;background:#000;color:#777;display:grid;place-items:end center;padding:0 16px 40px;font-weight:700;text-align:center}#vd{position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none}#frases{min-height:300px}</style>
+<div class="luz"><section class="w" id="luz"><h2>Luz, para longe</h2><div class="duo"><div><h3>Enviar</h3>
+<label for="fr">Frase</label><select id="fr"></select>
+<div class="row"><button class="go" id="bl" type="button">Piscar a tela</button><button id="to" type="button" hidden>Piscar a lanterna</button></div>
+<p class="st" id="s3" role="status"></p>
+<p><small>Ponha o brilho no máximo e vire a tela para quem recebe. São 3 s de espera e 4 repetições. Não use perto de quem tem epilepsia fotossensível.</small></p></div>
+<div><h3>Receber</h3><label for="vi">Vídeo do sinal</label><input id="vi" type="file" accept="video/*">
+<p><small>Filme com o celular apoiado, do começo ao fim. De longe, use zoom e trave o foco e a exposição tocando e segurando na luz. Deixe esta página aberta enquanto ela lê.</small></p>
+<p class="st" id="s4" role="status"></p><p id="lo" hidden></p><svg id="tr" viewBox="0 0 1000 90" preserveAspectRatio="none" role="img" aria-label="Brilho lido ao longo do vídeo" hidden><path/></svg></div></div>
+<details><summary>Mudar as 16 frases</summary><label for="frases">Uma por linha, na mesma ordem nos dois aparelhos</label><textarea id="frases" spellcheck="false"></textarea><p class="st" id="lc"></p></details></section>
+<div id="fl" hidden role="button" aria-label="Parar de piscar">Toque para parar</div><video id="vd" muted playsinline hidden></video></div>
+
+<div class="alt"><section class="w"><h2>O que protege e o que não protege</h2>
+<p>A luz não tem cifra nem senha: quem tiver esta página lê a frase, e pode imitar o sinal.</p>
+<p>No som, a proteção do conteúdo é a cifra (AES-256), e ela vale tanto quanto a senha. A música só disfarça: quem abrir o som num espectrograma, como o do topo, vê que há algo ali, mas não lê.</p>
+<p>Um áudio enviado como mensagem de voz ou gravado por aplicativo que corta os agudos pode chegar ilegível. Este é um protótipo de teste, sem auditoria de segurança.</p></section></div>
+
+<script id="codec">
+const FS=48000,SYM=6144,WIN=4096,GRD=1024,B0=320,CH=16384,GAP=2048,F0=3700,F1=8250,HDR=4;
+// ---- FFT
+const TW={};
+function fft(re,im,inv){const n=re.length;if(!TW[n]){const c=new Float64Array(n/2),s=new Float64Array(n/2);for(let i=0;i<n/2;i++){c[i]=Math.cos(2*Math.PI*i/n);s[i]=-Math.sin(2*Math.PI*i/n)}TW[n]=[c,s]}
+ const [c,s]=TW[n];for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+ for(let l=2;l<=n;l<<=1){const h=l>>1,k=n/l;for(let i=0;i<n;i+=l)for(let j=0;j<h;j++){const a=i+j,b=a+h,wr=c[j*k],wi=inv?-s[j*k]:s[j*k],xr=re[b]*wr-im[b]*wi,xi=re[b]*wi+im[b]*wr;re[b]=re[a]-xr;im[b]=im[a]-xi;re[a]+=xr;im[a]+=xi}}
+ if(inv)for(let i=0;i<n;i++){re[i]/=n;im[i]/=n}}
+// ---- Reed-Solomon sobre GF(256)
+const EX=new Uint8Array(512),LG=new Uint8Array(256);{let x=1;for(let i=0;i<255;i++){EX[i]=EX[i+255]=x;LG[x]=i;x<<=1;if(x&256)x^=285}}
+const mul=(a,b)=>a&&b?EX[LG[a]+LG[b]]:0,inv=a=>EX[255-LG[a]];
+function rsEnc(d,np){let g=[1];for(let i=0;i<np;i++){const h=[...g,0];for(let j=0;j<g.length;j++)h[j+1]^=mul(g[j],EX[i]);g=h}
+ const r=new Uint8Array(d.length+np);r.set(d);for(let i=0;i<d.length;i++){const c=r[i];if(c)for(let j=0;j<g.length;j++)r[i+j]^=mul(g[j],c)}r.set(d);return r}
+function rsDec(r,np){r=Uint8Array.from(r);const n=r.length,ev=(x)=>{let y=0;for(const c of r)y=mul(y,x)^c;return y};
+ const S=Array.from({length:np},(_,i)=>ev(EX[i]));if(!S.some(x=>x))return{d:r.slice(0,n-np),e:0};
+ let C=[1],B=[1],L=0,m=1,b=1;
+ for(let i=0;i<np;i++){let d=S[i];for(let j=1;j<=L;j++)d^=mul(C[j]||0,S[i-j]);
+  if(!d){m++;continue}const T=C.slice(),k=mul(d,inv(b));for(let j=0;j<B.length;j++)C[j+m]=(C[j+m]||0)^mul(k,B[j]);for(let j=0;j<C.length;j++)C[j]=C[j]||0;
+  if(2*L<=i){L=i+1-L;B=T;b=d;m=1}else m++}
+ if(L>np/2)return null;const O=Array(np).fill(0);for(let i=0;i<np;i++)for(let j=0;j<=Math.min(i,L);j++)O[i]^=mul(C[j]||0,S[i-j]);
+ let e=0;for(let p=0;p<n;p++){const xi=EX[(255-(n-1-p)%255)%255];let v=0,w=0,pw=1,dv=0;for(let j=0;j<=L;j++){const t=mul(C[j]||0,pw);v^=t;if(j&1)dv^=t;pw=mul(pw,xi)}
+  if(v)continue;pw=1;for(let j=0;j<np;j++){w^=mul(O[j],pw);pw=mul(pw,xi)}if(!dv)return null;r[p]^=mul(w,inv(dv));e++}
+ if(e!==L)return null;for(let i=0;i<np;i++)if(ev(EX[i]))return null;return{d:r.slice(0,n-np),e}}
+const par=k=>{const p=Math.min(Math.ceil(k*.5)+8,255-k);return p&~1};
+// ---- modulação: 6 grupos de 16 tons por vez, cada grupo leva 4 bits
+function chirp(){const c=new Float32Array(CH);for(let i=0;i<CH;i++){const t=i/FS,T=CH/FS,w=Math.min(1,i/1500,(CH-i)/1500);c[i]=w*Math.sin(2*Math.PI*(F0*t+(F1-F0)*t*t/(2*T)))}return c}
+function modulate(data){const h=rsEnc([181,data.length,data.length^90,0],8),b=rsEnc(data,par(data.length)),all=[...h,...b];while(all.length%6)all.push(0);
+ const ns=all.length/3,out=new Float32Array(CH+GAP+ns*SYM);chirp().forEach((v,i)=>out[i]=v*1.1);
+ let sd=7;for(let s=0;s<ns;s++){const o=CH+GAP+s*SYM;for(let g=0;g<6;g++){const y=all[(s>>1)*6+g],v=s&1?y&15:y>>4,w=2*Math.PI*(B0+4*(g*16+v))/WIN;sd=(sd*1103515245+12345)&0x7fffffff;const ph=sd/0x7fffffff*6.283;
+  for(let i=0;i<SYM;i++)out[o+i]+=.4*Math.min(1,i/480,(SYM-i)/480)*Math.sin(w*i+ph)}}return out}
+// ---- receptor incremental
+const HN=Float64Array.from({length:WIN},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/WIN));
+class Rx{constructor(){this.b=new Float32Array(1<<19);this.n=0;this.p=0;this.c=[];this.f=null;this.N=65536;const r=new Float64Array(this.N),m=new Float64Array(this.N),c=chirp();let e=0;c.forEach((v,i)=>{r[i]=v;e+=v*v});fft(r,m);this.cr=r;this.cm=m;this.e=Math.sqrt(e);this.best=0}
+ push(x){if(this.n+x.length>this.b.length){const b=new Float32Array(Math.max(this.b.length*2,this.n+x.length));b.set(this.b.subarray(0,this.n));this.b=b}this.b.set(x,this.n);this.n+=x.length;return this.run()}
+ flush(){return this.push(new Float32Array(this.N+SYM))}
+ scan(){const N=this.N,r=new Float64Array(N),m=new Float64Array(N);r.set(this.b.subarray(this.p,this.p+N));fft(r,m);const lo=Math.floor(F0/FS*N),hi=Math.ceil(F1/FS*N),yr=new Float64Array(N),ym=new Float64Array(N);
+  for(let i=lo;i<=hi;i++){yr[i]=2*r[i];ym[i]=2*m[i];const a=r[i],b=m[i];r[i]=2*(a*this.cr[i]+b*this.cm[i]);m[i]=2*(b*this.cr[i]-a*this.cm[i])}
+  for(let i=0;i<N;i++)if(i<lo||i>hi)r[i]=m[i]=0;fft(r,m,true);fft(yr,ym,true);const E=new Float64Array(N+1);for(let i=0;i<N;i++)E[i+1]=E[i]+yr[i]*yr[i];
+  const H=N-CH,pk=[];for(let i=0;i<H;i++){const en=E[i+CH]-E[i];if(en<1e-7)continue;const q=Math.hypot(r[i],m[i])/(this.e*Math.sqrt(en));if(q>this.best)this.best=q;if(q<.1)continue;const l=pk[pk.length-1];if(l&&i-l.i<3000){if(q>l.q){l.i=i;l.q=q}}else pk.push({i,q})}
+  for(const k of pk)this.c.push(this.p+k.i);this.p+=H}
+ sym(at,ns,eq){const P=[];for(let s=0;s<ns;s++){const o=at+s*SYM+GRD,r=new Float64Array(WIN),m=new Float64Array(WIN),q=new Float64Array(96);for(let i=0;i<WIN;i++)r[i]=(this.b[o+i]||0)*HN[i];fft(r,m);for(let t=0;t<96;t++){const k=B0+4*t;q[t]=r[k]*r[k]+m[k]*m[k]}P.push(q)}
+  if(eq&&ns>12){const md=[];for(let t=0;t<96;t++){const a=P.map(q=>q[t]).sort((a,b)=>a-b);md[t]=a[ns>>1]}const g=[...md].sort((a,b)=>a-b)[48];for(const q of P)for(let t=0;t<96;t++)q[t]/=Math.sqrt(md[t]+g*.3+1e-12)}
+  const o=new Uint8Array(ns*3);P.forEach((q,s)=>{for(let g=0;g<6;g++){let b=0;for(let v=1;v<16;v++)if(q[g*16+v]>q[g*16+b])b=v;o[(s>>1)*6+g]|=s&1?b:b<<4}});return o}
+ run(){while(this.n-this.p>=this.N)this.scan();
+  while(true){if(!this.f){if(!this.c.length)return{st:'busca'};const a=this.c[0]+CH+GAP;if(this.n<a+HDR*SYM)return{st:'busca'};this.c.shift();let ok=null;for(const d of[0,-400,400]){const h=rsDec(this.sym(a+d,HDR).slice(0,12),8);if(h&&h.d[0]===181&&(h.d[1]^90)===h.d[2]&&h.d[1]>24&&!h.d[3]){ok={a:a+d,k:h.d[1]};break}}
+    if(!ok)continue;ok.t=ok.k+par(ok.k);ok.s=Math.ceil(ok.t/6)*2;ok.o=ok.a+HDR*SYM;this.f=ok}
+   const f=this.f,h=f.o+f.s*SYM;if(this.n<h)return{st:'lendo',pc:Math.max(0,Math.round(100*(this.n-f.o)/(h-f.o)))};this.f=null;
+   for(const e of[1,0])for(const d of[0,-500,500]){const r=rsDec(this.sym(f.o+d,f.s,e).slice(0,f.t),par(f.k));if(r){return{st:'ok',data:r.d,fix:r.e,tot:f.t}}}
+   this.bad=1;if(!this.c.length)return{st:'ruim'}}}}
+// ---- cifra
+async function key(pw,salt,use){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.normalize('NFC')),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},k,{name:'AES-GCM',length:256},false,[use])}
+async function seal(t,pw){const s=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:s,tagLength:96},await key(pw,s,'encrypt'),new TextEncoder().encode(t))),o=new Uint8Array(12+c.length);o.set(s);o.set(c,12);return o}
+async function open_(d,pw){const s=d.slice(0,12);return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:s,tagLength:96},await key(pw,s,'decrypt'),d.slice(12)))}
+// ---- música
+function synth(style,len){const x=new Float32Array(len),hz=m=>440*2**((m-69)/12);
+ const note=(t,m,d,a,H,att)=>{const i0=Math.floor(t*FS),n=Math.min(len-i0,Math.floor(d*FS));H.forEach((h,k)=>{const f=hz(m)*(k+1);if(f>3000)return;const w=2*Math.PI*f/FS;for(let i=0;i<n;i++)x[i0+i]+=a*h*Math.min(1,i/(att*FS))*Math.exp(-3.2*i/(d*FS))*Math.min(1,(n-i)/900)*Math.sin(w*i)})};
+ const T=len/FS;
+ if(style==='baiao'){const q=60/104,s=q/4,ch=[[48,52,55,58],[53,57,60,63],[48,52,55,58],[55,59,62,65]],me=[72,76,79,82,81,79,76,79, 81,77,81,84,82,81,79,77, 76,79,82,79,76,74,72,74, 79,83,81,79,77,76,74,71];
+  for(let b=0;b*q*2<T;b++){const t=b*q*2,c=ch[(b>>1)%4];for(const[o,a]of[[0,.5],[3*s,.42],[6*s,.22]]){const i0=Math.floor((t+o)*FS);let ph=0;for(let i=0;i<.28*FS&&i0+i<len;i++){const u=i/FS;ph+=2*Math.PI*(52+70*Math.exp(-u*28))/FS;x[i0+i]+=a*Math.exp(-u*13)*Math.sin(ph)}}
+   for(const o of[2*s,5*s,7*s])c.forEach(m=>note(t+o,m+12,s*1.4,.05,[1,.6,.45,.3,.2,.12],.012));note(t,c[0]-12,q,.2,[1,.4,.15],.01);
+   for(let k=0;k<4;k++)note(t+k*2*s+(k%2?.02:0),me[(b%8)*4+k],2*s*1.5,.13,[1,.7,.5,.35,.22,.12,.08],.015);
+   for(let k=0;k<8;k++){const i0=Math.floor((t+k*s)*FS),a=k%4===2?.03:.012,d=k%4===2?.25:.05;for(const f of[8900,10300,11700])for(let i=0;i<d*2*FS&&i0+i<len;i++)x[i0+i]+=a*Math.exp(-i/(d*FS)*2.5)*Math.sin(2*Math.PI*f*i/FS)}}}
+ else{const q=.5,ch=[[45,57,60,64,71],[41,53,57,60,67],[48,55,60,64,71],[43,55,59,62,69]];for(let b=0;b*q<T;b++){const c=ch[(b>>3)%4];if(b%8===0)c.forEach(m=>note(b*q,m,5,.07,[1,.35,.12],.5));note(b*q,c[1+[0,2,3,1,2,3,1,2][b%8]]+12,2,.16,[1,.3,.1,.05],.006);if(b%4===0)note(b*q,c[0]-12+12*(b%8?1:0),2.5,.18,[1,.3],.01)}}
+ return x}
+function notch(x){let N=1;while(N<x.length)N<<=1;const r=new Float64Array(N),m=new Float64Array(N);r.set(x);fft(r,m);for(let i=0;i<=N/2;i++){const f=i*FS/N,g=f>=3400&&f<=8550?0:f>3100&&f<3400?(3400-f)/300:1;if(g<1){r[i]*=g;m[i]*=g;if(i&&i<N/2){r[N-i]*=g;m[N-i]*=g}}}fft(r,m,true);return Float32Array.from(r.subarray(0,x.length))}
+function mix(data,style,lvl,own){const d=modulate(data);if(style==='nada'){const a=Math.round(.25*FS),u=new Float32Array(a+d.length+Math.round(.35*FS));for(let i=0;i<d.length;i++)u[a+i]=d[i]*.33;return u}const L=Math.round(.9*FS),len=L+d.length+Math.round(1.1*FS);let u=new Float32Array(len);if(own)for(let i=0;i<len;i++)u[i]=own[i%own.length];else u=synth(style,len);u=notch(u);
+ let pk=0;for(const v of u)pk=Math.max(pk,Math.abs(v));const g=.62/(pk||1);for(let i=0;i<len;i++)u[i]*=g*Math.min(1,i/2400,(len-i)/24000);const k=.1*lvl;for(let i=0;i<d.length;i++)u[L+i]+=k*d[i];pk=0;for(const v of u)pk=Math.max(pk,Math.abs(v));if(pk>.97)for(let i=0;i<len;i++)u[i]*=.97/pk;return u}
+function wav(x){const b=new DataView(new ArrayBuffer(44+x.length*2)),s=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));s(0,'RIFF');b.setUint32(4,36+x.length*2,true);s(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,FS,true);b.setUint32(28,FS*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);s(36,'data');b.setUint32(40,x.length*2,true);for(let i=0;i<x.length;i++)b.setInt16(44+i*2,Math.max(-1,Math.min(1,x[i]))*32767,true);return new Uint8Array(b.buffer)}
+// ---- luz: pulso curto = 0, longo = 1, muito longo = início. 4 bits viram 8 (Hamming 8,4), só para conferir
+const PC=.15,PL=.4,PI0=.9,PG=.2,PF=.6;
+function ham(v){const a=v>>3&1,b=v>>2&1,c=v>>1&1,d=v&1,p=[a^b^d,a^c^d,a,b^c^d,b,c,d];return[...p,p.reduce((x,y)=>x^y)]}
+function lightPlan(v,rep){const o=[];let t=0;const on=d=>{o.push([t,t+d]);t+=d};for(let r=0;r<rep;r++){on(PI0);for(const b of ham(v)){t+=PG;on(b?PL:PC)}t+=PF}return{on:o,len:t}}
+function pulses(t,v0){const n=v0.length,o=[],v=v0.map((_,i)=>{let a=0,w=0;for(const d of[-1,1])for(let k=i+(d>0);k>=0&&k<n&&Math.abs(t[k]-t[i])<.055;k+=d){a+=v0[k];w++}return a/w});let lo=0,hi=0,st=null,up=false,g0=Infinity,g1=-Infinity;for(const x of v){g0=Math.min(g0,x);g1=Math.max(g1,x)}if(g1-g0<8)return o;let pt=0,pv=0,pth=0;
+ for(let i=0;i<n;i++){while(t[lo]<t[i]-1.1)lo++;while(hi<n&&t[hi]<=t[i]+1.1)hi++;let a=Infinity,b=-Infinity;for(let k=lo;k<hi;k++){if(v[k]<a)a=v[k];if(v[k]>b)b=v[k]}
+  const th=(b-a)<.3*(g1-g0)?(g0+g1)/2:(a+b)/2,u=v[i]>th+(up?-1:1)*.08*(g1-g0);if(i&&u!==up){const d0=pv-pth,d1=v[i]-th,f=d0===d1?.5:Math.max(0,Math.min(1,d0/(d0-d1))),x=pt+(t[i]-pt)*f;if(u)st=x;else if(st!==null){o.push([st,x]);st=null}}up=u;pt=t[i];pv=v[i];pth=th}return o}
+function lightRead(t,v){const p=pulses(t,v),r=[];for(let i=0;i+8<p.length;i++){const d=p[i][1]-p[i][0];if(d<.68||d>1.15)continue;const b=[];for(let k=1;k<9;k++){const g=p[i+k][0]-p[i+k-1][1],w=p[i+k][1]-p[i+k][0];if(g<.07||g>.38||w<.05||w>.6)break;b.push(w>.275?1:0)}
+  if(b.length<8)continue;for(let x=0;x<16;x++)if(ham(x).every((y,k)=>y===b[k])){r.push(x);i+=8;break}}return r}
+// cada quadro vira máximo e média de 576 células; a célula que mais pisca é a candidata
+const LW=640,LH=360,CS=20,NX=32,NY=18;
+function cells(px){const o=new Float32Array(NX*NY*2);for(let y=0;y<LH;y++)for(let x=0;x<LW;x++){const p=(y*LW+x)*4,l=.3*px[p]+.59*px[p+1]+.11*px[p+2],c=((y/CS|0)*NX+(x/CS|0))*2;if(l>o[c])o[c]=l;o[c+1]+=l/(CS*CS)}
+ const q=o.slice();for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){let m=0;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const a=x+i,b=y+j;if(a>=0&&b>=0&&a<NX&&b<NY)m=Math.max(m,o[(b*NX+a)*2])}q[(y*NX+x)*2]=m}return q}
+function lightScan(t,F){const n=F.length,K=NX*NY*2,S=[];if(n<20)return{votes:{},trace:null};for(let c=0;c<K;c++){let a=0,b=0;for(const f of F){a+=f[c];b+=f[c]*f[c]}S.push([b/n-(a/n)**2,c])}S.sort((a,b)=>b[0]-a[0]);
+ let best=null;const top={};for(const[,c]of S.slice(0,120)){const v=F.map(f=>f[c]),r=lightRead(t,v),m={};r.forEach(x=>m[x]=(m[x]||0)+1);for(const x in m){if(m[x]>(top[x]||0))top[x]=m[x];if(!best||m[x]>best.n)best={x:+x,n:m[x],v}}}
+ return{best,votes:top,trace:best?best.v:F.map(f=>f[S[0][1]])}}
+</script>
+<script>
+{const $=i=>document.getElementById(i),nap=()=>new Promise(r=>setTimeout(r,40)),MAX=140,num=(v,d=0)=>v.toLocaleString('pt-BR',{maximumFractionDigits:d});let song=null,own=null,url=null,dl=null;
+const say=(i,t)=>$(i).textContent=t,bytes=t=>new TextEncoder().encode(t).length;
+function count(){const n=bytes($('msg').value);say('cnt',`${n} de ${MAX} bytes. Letra com acento conta 2 e emoji conta 4.`);$('mk').disabled=!n||n>MAX}
+function draw(x){const c=$('cv'),W=c.width=Math.min(900,Math.round(c.clientWidth*1.5)),H=c.height=300,g=c.getContext('2d'),im=g.createImageData(W,H),n=2048,top=9500,r=new Float64Array(n),m=new Float64Array(n);
+ for(let i=0;i<W;i++){const o=Math.floor(i/W*(x.length-n));for(let k=0;k<n;k++){r[k]=x[o+k]*(.5-.5*Math.cos(2*Math.PI*k/n));m[k]=0}fft(r,m);
+  for(let j=0;j<H;j++){const f=(1-j/H)*top,k=Math.round(f/FS*n),v=Math.max(0,Math.min(1,(20*Math.log10(Math.hypot(r[k],m[k])+1e-6)+22)/62)),p=(j*W+i)*4,d=f>3500&&f<8450;im.data[p]=20+v*235;im.data[p+1]=6+v*(d?219:170);im.data[p+2]=13+v*(d?50:195);im.data[p+3]=255}}g.putImageData(im,0,0)}
+async function pcm(file){const a=await file.arrayBuffer(),c=new OfflineAudioContext(1,1,FS),b=await c.decodeAudioData(a),o=new Float32Array(b.length);for(let k=0;k<b.numberOfChannels;k++){const d=b.getChannelData(k);for(let i=0;i<o.length;i++)o[i]+=d[i]/b.numberOfChannels}return o}
+function invalid(){song=null;for(const i of['sv','ck','au'])$(i).hidden=true;$('au').pause()}
+$('msg').oninput=()=>{count();invalid()};$('lvl').onchange=invalid;$('pw').oninput=invalid;
+$('sty').onchange=()=>{$('mine').hidden=$('sty').value!=='minha';$('lvl').disabled=$('sty').value==='nada';invalid()};
+$('eye').onclick=()=>{const p=$('pw'),h=p.type==='password';p.type=h?'text':'password';$('eye').textContent=h?'Esconder senha':'Mostrar senha'};
+$('mus').onchange=async()=>{invalid();own=null;const f=$('mus').files[0];if(!f)return;say('s1','Abrindo a música…');try{own=(await pcm(f)).slice(0,FS*60);say('s1','Música pronta.')}catch{say('s1','Não consegui abrir esse arquivo. Tente MP3 ou WAV.')}};
+$('mk').onclick=async()=>{const pw=$('pw').value,s=$('sty').value;if(pw.length<8){say('s1','Escreva uma senha de pelo menos 8 caracteres no campo acima.');$('pw').focus();return}if(s==='minha'&&!own){say('s1','Escolha o arquivo de música.');return}
+ invalid();$('mk').disabled=true;say('s1','Cifrando…');await nap();try{const d=await seal($('msg').value,pw);song=mix(d,s,+$('lvl').value,s==='minha'?own:null);draw(song);$('tagM').hidden=s==='nada';say('cap','Este é o som que você acabou de criar. Da esquerda para a direita é o tempo; para cima, o som mais agudo.');
+ if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(new Blob([wav(song)],{type:'audio/wav'}));$('au').src=url;$('au').hidden=$('ck').hidden=false;$('sv').hidden=!dl;say('s1',`Pronta: ${num(song.length/FS,1)} s de som.`)}catch(e){say('s1','Não deu certo: '+e.message)}count()};
+$('sv').onclick=async()=>{const f='musica-'+Date.now().toString(36)+'.wav';try{await dl(f,new Blob([wav(song)],{type:'audio/wav'}))}catch{say('s1','O arquivo não foi salvo.')}};
+async function show(r){if(r.st!=='ok')return false;try{const t=await open_(r.data,$('pw').value);$('out').textContent=t;$('out').hidden=false;say('s2',`Recado lido. Erros corrigidos: ${r.fix} de ${r.tot} bytes.`)}catch{say('s2','O recado chegou inteiro, mas a senha não confere. Corrija a senha e tente de novo.')}return true}
+async function read(x){$('out').hidden=true;say('s2','Procurando o recado…');await nap();const R=new Rx();let r=R.push(x);if(r.st!=='ok')r=R.flush();if(await show(r))return;say('s2',r.st==='ruim'||R.bad?'Achei o recado, mas com erros demais. Aproxime os aparelhos, aumente o volume ou use “Forte”.':r.st==='lendo'?'A gravação terminou antes do fim do recado.':'Não achei recado. Veja se a gravação pegou a música desde o começo.')}
+$('ck').onclick=()=>{read(song);$('receber').scrollIntoView()};
+let last=null;$('rec').onclick=()=>{$('rec').value=''};$('rec').onchange=async()=>{const f=$('rec').files[0];if(!f)return;$('out').hidden=true;say('s2','Abrindo a gravação…');try{last=await pcm(f)}catch{say('s2','Não consegui abrir esse formato de áudio.');return}read(last)};
+$('pw').onchange=()=>{if(last&&$('out').hidden)read(last)};
+// microfone ao vivo: só fora do quadro do Claude, em endereço https
+let live=null;async function stop(t){if(!live)return;const l=live;live=null;l.s.getTracks().forEach(k=>k.stop());l.c.close();$('mic').textContent='Ouvir pelo microfone';if(t)say('s2',t)}
+if(self===top&&navigator.mediaDevices?.getUserMedia)$('mic').hidden=false;
+$('mic').onclick=async()=>{if(live)return stop('Parado.');$('out').hidden=true;try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}),c=new AudioContext({sampleRate:FS}),n=c.createScriptProcessor(8192,1,1),R=new Rx();live={s,c};c.createMediaStreamSource(s).connect(n);n.connect(c.destination);await c.resume();$('mic').textContent='Parar';say('s2','Ouvindo. Toque a música no outro aparelho.');
+ n.onaudioprocess=e=>{if(!live)return;const r=R.push(e.inputBuffer.getChannelData(0).slice());if(r.st==='lendo')say('s2',`Recebendo: ${r.pc}%`);else if(r.st==='ok'){last=null;stop();show(r)}else if(r.st==='ruim')say('s2','Chegou com erros demais. Toque de novo, mais perto.');if(R.n>FS*600)stop('Parei depois de 10 minutos.')}}catch{stop();say('s2','O microfone não foi liberado.')}};
+if(self===top)dl=async(f,b)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f;a.click()};
+else Promise.resolve(window.claude?.use?.('downloads')).then(d=>{if(d){dl=(f,b)=>d.save({filename:f,data:b});if(song)$('sv').hidden=false}}).catch(()=>{});
+
+// luz
+const DEF=['Cheguei bem','Estou a caminho','Venha aqui','Espere aí','Sim','Não','Socorro','Ligue para mim','Volto logo','Vou demorar','Comida pronta','Faltou energia','Tudo certo','Preciso de carona','Boa noite','Repita o sinal'];
+const fr=()=>{const a=$('frases').value.split('\n').map(x=>x.trim()).slice(0,16);while(a.length<16)a.push('');return a.map((x,i)=>x||'Frase '+(i+1))};
+function lista(){const a=fr(),k=$('fr').value;$('fr').replaceChildren(...a.map((x,i)=>new Option(x,i)));$('fr').value=k||'0';let h=7;for(const c of a.join('|'))h=(h*31+c.codePointAt(0))%9973;say('lc',`Código desta lista: ${h}. Ele precisa ser igual nos dois aparelhos.`)}
+try{$('frases').value=localStorage.getItem('frases')||DEF.join('\n')}catch{$('frases').value=DEF.join('\n')}lista();
+$('frases').oninput=()=>{lista();try{localStorage.setItem('frases',$('frases').value)}catch{}};
+let bl=null;function fim(t){if(!bl)return;cancelAnimationFrame(bl.r);bl.off?.();bl=null;$('fl').hidden=true;say('s3',t)}
+function pisca(set,off){const P=lightPlan(+$('fr').value,4),t0=performance.now()+3000;let was=null;$('fl').style.background='#000';$('fl').hidden=false;bl={off};const f=()=>{if(!bl)return;const t=(performance.now()-t0)/1000;if(t>P.len)return fim('Sinal enviado.');const u=P.on.some(([a,b])=>t>=a&&t<b);if(u!==was){was=u;set(u)}$('fl').firstChild.data=t<0?`Começa em ${Math.ceil(-t)}`:'Toque para parar';bl.r=requestAnimationFrame(f)};f()}
+$('bl').onclick=()=>pisca(u=>$('fl').style.background=u?'#fff':'#000');$('fl').onclick=()=>fim('Parado antes do fim.');
+if(self===top&&navigator.mediaDevices?.getUserMedia)$('to').hidden=false;
+$('to').onclick=async()=>{let s;try{s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const k=s.getVideoTracks()[0];if(!k.getCapabilities?.().torch)throw 0;pisca(u=>k.applyConstraints({advanced:[{torch:u}]}).catch(()=>{}),()=>s.getTracks().forEach(x=>x.stop()))}catch{s?.getTracks().forEach(x=>x.stop());say('s3','Este navegador não libera a lanterna. Use a tela.')}};
+$('vi').onclick=()=>{$('vi').value=''};
+$('vi').onchange=()=>{const f=$('vi').files[0];if(!f)return;const v=$('vd'),u=URL.createObjectURL(f),c=document.createElement('canvas'),T=[],F=[];c.width=LW;c.height=LH;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';let done=false;$('lo').hidden=true;$('tr').toggleAttribute('hidden',true);v.hidden=false;say('s4','Abrindo o vídeo…');
+ const grab=t=>{if(T.length&&t<=T[T.length-1])return;g.drawImage(v,0,0,LW,LH);T.push(t);F.push(cells(g.getImageData(0,0,LW,LH).data));say('s4',`Lendo: ${Math.min(100,Math.round(100*t/(v.duration||1)))}%`)};
+ const loop=()=>{if(done)return;if(v.requestVideoFrameCallback)v.requestVideoFrameCallback((_,m)=>{grab(m.mediaTime);loop()});else requestAnimationFrame(()=>{grab(v.currentTime);loop()})};
+ const end=()=>{if(done)return;done=true;v.pause();v.hidden=true;URL.revokeObjectURL(u);const r=lightScan(T,F),b=r.best,fps=T.length>1?(T.length-1)/(T[T.length-1]-T[0]):0;
+  if(r.trace){let a=Infinity,z=-Infinity;for(const x of r.trace){a=Math.min(a,x);z=Math.max(z,x)}const t0=T[0],d=T[T.length-1]-t0||1;$('tr').firstElementChild.setAttribute('d',r.trace.map((x,i)=>(i?'L':'M')+((T[i]-t0)/d*1000).toFixed(1)+' '+(85-80*(x-a)/(z-a||1)).toFixed(1)).join(''));$('tr').toggleAttribute('hidden',false)}
+  const tie=b&&Object.entries(r.votes).some(([x,n])=>+x!==b.x&&n===b.n);
+  if(b&&!tie){$('lo').textContent=fr()[b.x];$('lo').hidden=false;say('s4',(b.n>1?`Confirmado: lido ${b.n} vezes.`:'Lido só uma vez, pode estar errado. Peça para repetir.')+` Vídeo a ${num(fps)} quadros/s.`)}else say('s4',`Não consegui ler. O traço abaixo é o ponto que mais piscou, a ${num(fps)} quadros/s.`)};
+ v.onended=end;v.onerror=()=>{if(!done){done=true;say('s4','Este navegador não abre esse formato. Grave em MP4 (H.264), 30 quadros/s.')}};v.src=u;v.muted=true;loop();v.play().catch(()=>{if(!done)say('s4','O vídeo não abriu. Tente de novo.')})};
+count();const ex=crypto.getRandomValues(new Uint8Array(52));requestAnimationFrame(()=>draw(mix(ex,'baiao',.7)))}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>
